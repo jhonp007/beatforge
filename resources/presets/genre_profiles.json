@@ -1,0 +1,38 @@
+{
+  "brazilian_funk": {
+    "bpm_range": [120, 145],
+    "typical_keys": ["Am", "Dm", "Em", "Gm"],
+    "energy_profile": {
+      "sub_bass": 0.25,
+      "bass": 0.30,
+      "mid": 0.25,
+      "high": 0.20
+    },
+    "drum_pattern": "tamborzao",
+    "description": "Baile funk / Brazilian bass — heavy percussion, distorted 808s"
+  },
+  "phonk": {
+    "bpm_range": [125, 155],
+    "typical_keys": ["Am", "Dm", "Cm", "Fm"],
+    "energy_profile": {
+      "sub_bass": 0.30,
+      "bass": 0.25,
+      "mid": 0.20,
+      "high": 0.25
+    },
+    "drum_pattern": "cowbell_phonk",
+    "description": "Memphis phonk — cowbell rhythms, dark synths, distorted 808s"
+  },
+  "hard_bass": {
+    "bpm_range": [130, 160],
+    "typical_keys": ["Am", "Em", "Dm"],
+    "energy_profile": {
+      "sub_bass": 0.20,
+      "bass": 0.35,
+      "mid": 0.25,
+      "high": 0.20
+    },
+    "drum_pattern": "four_on_floor",
+    "description": "Hard bass / hardstyle — reverse bass, distorted kicks"
+  }
+}

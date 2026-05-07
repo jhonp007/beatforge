@@ -1,0 +1,43 @@
+# BeatForge Dependencies
+# Audio processing
+demucs>=4.0.0
+librosa>=0.10.0
+soundfile>=0.12.0
+pydub>=0.25.1
+
+# MIDI
+basic-pitch>=0.3.0
+mido>=1.3.0
+pretty-midi>=0.2.10
+
+# AI generation (pick one backend)
+# Option A: audiocraft (Meta) — requires Python 3.10-3.11
+# audiocraft>=1.3.0
+# Option B: transformers (HuggingFace) — works on Python 3.10-3.13
+transformers>=4.35.0
+# Required for both backends:
+torch>=2.0.0
+torchaudio>=2.0.0
+
+# FL Studio
+pyflp>=2.0.0
+
+# GUI
+PyQt6>=6.5.0
+pyqtgraph>=0.13.0
+matplotlib>=3.7.0
+
+# Core
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Audio playback
+sounddevice>=0.4.6
+
+# Web interface
+fastapi>=0.100.0
+uvicorn>=0.23.0
+python-multipart>=0.0.6
+
+# Optional: essentia for advanced analysis
+# essentia>=2.1b6

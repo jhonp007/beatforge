@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BeatForge</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">&#9835;</span>
+                <span class="logo-text">BeatForge</span>
+            </div>
+            <span class="version">v0.1.0</span>
+        </div>
+        <div class="header-right">
+            <span class="status-indicator" id="statusDot"></span>
+            <span class="status-text" id="statusText">Ready</span>
+        </div>
+    </header>
+
+    <main class="main">
+        <!-- Step 1: Upload -->
+        <section class="section" id="uploadSection">
+            <div class="section-header">
+                <h2>1. Import Reference Track</h2>
+            </div>
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">
+                    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                </div>
+                <p class="upload-text">Drop audio file here or click to browse</p>
+                <p class="upload-hint">MP3 / WAV / FLAC / OGG</p>
+                <input type="file" id="fileInput" accept="audio/*" hidden>
+            </div>
+            <div class="file-info" id="fileInfo" style="display:none">
+                <div class="file-card">
+                    <div class="file-icon">&#9835;</div>
+                    <div class="file-details">
+                        <span class="file-name" id="fileName"></span>
+                        <span class="file-meta" id="fileMeta"></span>
+                    </div>
+                    <button class="btn btn-ghost" id="removeFile">Remove</button>
+                </div>
+                <div id="cacheActions" style="display:none;margin-top:12px">
+                    <button class="btn btn-secondary" id="btnLoadCache">
+                        Load Cached Stems (Skip Separation)
+                    </button>
+                    <span style="font-size:12px;color:var(--text-muted);margin-left:12px" id="cacheInfo"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Pipeline -->
+        <section class="section" id="pipelineSection" style="display:none">
+            <div class="section-header">
+                <h2>2. Processing Pipeline</h2>
+            </div>
+            <div class="pipeline-steps">
+                <div class="step" id="stepSeparate">
+                    <div class="step-num">1</div>
+                    <div class="step-info"><h3>Separate Stems</h3><p>htdemucs_ft &middot; 4-track high quality</p></div>
+                    <div class="step-status" id="statusSeparate">Pending</div>
+                </div>
+                <div class="step" id="stepAnalyze">
+                    <div class="step-num">2</div>
+                    <div class="step-info"><h3>Analyze</h3><p>BPM / Key / Chords / Spectrum</p></div>
+                    <div class="step-status" id="statusAnalyze">Pending</div>
+                </div>
+                <div class="step" id="stepExtract">
+                    <div class="step-num">3</div>
+                    <div class="step-info"><h3>Extract MIDI</h3><p>basic-pitch &middot; per-stem</p></div>
+                    <div class="step-status" id="statusExtract">Pending</div>
+                </div>
+            </div>
+            <div class="pipeline-controls">
+                <button class="btn btn-primary btn-lg" id="btnFullPipeline">Run Full Pipeline</button>
+                <button class="btn btn-secondary" id="btnSeparate">Separate Only</button>
+                <button class="btn btn-secondary" id="btnAnalyze">Analyze Only</button>
+                <button class="btn btn-secondary" id="btnExtract">Extract MIDI</button>
+            </div>
+            <div class="progress-container" id="progressContainer" style="display:none">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+        </section>
+
+        <!-- Step 3: Analysis Results -->
+        <section class="section" id="resultsSection" style="display:none">
+            <div class="section-header">
+                <h2>3. Analysis Results</h2>
+                <span class="section-badge success">Complete</span>
+            </div>
+            <div class="results-grid">
+                <div class="result-card"><div class="result-label">BPM</div><div class="result-value" id="resultBPM">--</div></div>
+                <div class="result-card"><div class="result-label">Key</div><div class="result-value accent" id="resultKey">--</div></div>
+                <div class="result-card"><div class="result-label">Scale</div><div class="result-value" id="resultScale">--</div></div>
+                <div class="result-card"><div class="result-label">Chords</div><div class="result-value small" id="resultChords">--</div></div>
+            </div>
+        </section>
+
+        <!-- Step 4: Stems -->
+        <section class="section" id="stemsSection" style="display:none">
+            <div class="section-header">
+                <h2>4. Separated Stems</h2>
+            </div>
+            <div class="stems-grid" id="stemsGrid"></div>
+        </section>
+
+        <!-- Step 5: AI Generator with Prompt Builder -->
+        <section class="section" id="generatorSection" style="display:none">
+            <div class="section-header">
+                <h2>5. Generator</h2>
+                <span class="section-badge accent" id="genModeBadge">MIDI Re-Synth</span>
+            </div>
+
+            <!-- Style & Type -->
+            <div class="generator-form">
+                <!-- Generation Mode -->
+                <div class="form-row">
+                    <div class="form-group full">
+                        <label>Generation Strategy</label>
+                        <select id="genMode">
+                            <option value="sample_drums" selected>Sample Drums (Best Quality) -- Use real drum samples from your collection</option>
+                            <option value="midi_resynthesis">MIDI Re-Synthesis -- Synthesized sounds from MIDI variation</option>
+                            <option value="musicgen">MusicGen AI -- Text-to-audio generation (creative but imprecise)</option>
+                        </select>
+                        <span style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block" id="genModeHint">Uses real WAV drum samples + extracted MIDI patterns for professional results</span>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Genre Style</label>
+                        <select id="genStyle">
+                            <option value="brazilian_funk">Brazilian Funk</option>
+                            <option value="phonk">Phonk</option>
+                            <option value="hard_bass">Hard Bass</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Track Type</label>
+                        <select id="genType">
+                            <option value="drums">Drums</option>
+                            <option value="bass">Bass</option>
+                            <option value="melody">Melody</option>
+                            <option value="chords">Chords</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>BPM</label>
+                        <input type="number" id="genBPM" value="130" min="60" max="200">
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (s)</label>
+                        <input type="number" id="genDuration" value="8" min="1" max="120" step="1">
+                    </div>
+                </div>
+
+                <!-- Sample Drums options (default) -->
+                <div id="sampleDrumsOptions">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Variation Strength</label>
+                            <input type="range" id="sampleVariation" min="0" max="100" value="30" style="width:100%">
+                            <span style="font-size:11px;color:var(--text-muted)" id="sampleVariationLabel">30% -- Subtle</span>
+                        </div>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Select drum samples per category:</p>
+                    <div id="sampleSelectors" class="form-row" style="flex-wrap:wrap">
+                        <div style="font-size:12px;color:var(--text-muted)">Loading samples...</div>
+                    </div>
+                </div>
+
+                <!-- MIDI Re-Synth options -->
+                <div id="midiResynthOptions" style="display:none">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Instrument Preset</label>
+                            <select id="genPreset">
+                                <option value="">Default</option>
+                                <option value="acid">Acid Bass</option>
+                                <option value="deep_sub">Deep Sub Bass</option>
+                                <option value="fretless">Fretless Bass</option>
+                                <option value="slap">Slap Bass</option>
+                                <option value="saw">Saw Wave Lead</option>
+                                <option value="square">Square Wave Lead</option>
+                                <option value="violin">Violin</option>
+                                <option value="synth_strings">Synth Strings</option>
+                                <option value="warm">Warm Pad</option>
+                                <option value="choir">Choir Pad</option>
+                                <option value="polysynth">Polysynth</option>
+                                <option value="piano">Piano</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Variation Strength</label>
+                            <input type="range" id="genVariation" min="0" max="100" value="50" style="width:100%">
+                            <span style="font-size:11px;color:var(--text-muted)" id="genVariationLabel">50% -- Balanced</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MusicGen options -->
+                <div id="musicgenOptions" style="display:none">
+                    <div class="form-row">
+                        <div class="form-group full" style="display:flex;align-items:center;gap:12px">
+                            <label style="margin:0;white-space:nowrap">
+                                <input type="checkbox" id="genUseReference" style="margin-right:6px">
+                                Use original track as style reference
+                            </label>
+                            <span style="font-size:11px;color:var(--text-muted)">AI will listen to your uploaded track for style matching</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- One-click prompt generator (MusicGen only) -->
+                <div class="prompt-section" id="promptSection" style="display:none">
+                    <div class="prompt-header">
+                        <label>AI Prompt</label>
+                        <button class="btn btn-accent btn-sm" id="btnGenPrompt">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+                            </svg>
+                            Auto-Generate Detailed Prompt
+                        </button>
+                    </div>
+                    <textarea id="genPrompt" rows="4" placeholder="Click 'Auto-Generate' to build a detailed prompt from analysis data, or write your own..."></textarea>
+
+                    <!-- Prompt details panel -->
+                    <div class="prompt-details" id="promptDetails" style="display:none">
+                        <div class="prompt-detail-row">
+                            <span class="detail-label">Negative constraints:</span>
+                            <span class="detail-value" id="promptNegative">--</span>
+                        </div>
+                        <div class="prompt-detail-row">
+                            <span class="detail-label">Rationale:</span>
+                            <span class="detail-value" id="promptRationale">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg" id="btnGenerate">
+                    Generate Audio
+                </button>
+            </div>
+
+            <!-- Generated tracks list -->
+            <div class="generated-list" id="generatedList"></div>
+        </section>
+
+        <!-- Step 6: Mix & Compare Studio -->
+        <section class="section" id="mixSection" style="display:none">
+            <div class="section-header">
+                <h2>6. Mix Studio — Build & Compare</h2>
+                <span class="section-badge accent">Track Mixer</span>
+            </div>
+
+            <p class="mix-intro">Switch each track between <strong>Original</strong> and <strong>AI Generated</strong>. Like building blocks — mix and match to find the perfect combination.</p>
+
+            <!-- Track mixer grid -->
+            <div class="mixer-grid" id="mixerGrid"></div>
+
+            <!-- Quick presets -->
+            <div class="preset-section">
+                <h3>Quick Comparison Presets</h3>
+                <div class="preset-buttons" id="presetButtons"></div>
+            </div>
+
+            <!-- Render & Play -->
+            <div class="mix-controls">
+                <button class="btn btn-primary btn-lg" id="btnRenderMix">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    Render & Play Mix
+                </button>
+                <button class="btn btn-secondary" id="btnRenderAllPresets">Render All Presets</button>
+            </div>
+
+            <!-- Mix player -->
+            <div class="mix-player" id="mixPlayer" style="display:none">
+                <div class="mix-player-label" id="mixPlayerLabel">Current Mix</div>
+                <audio controls id="mixAudio"></audio>
+            </div>
+
+            <!-- Preset comparison players -->
+            <div class="preset-players" id="presetPlayers"></div>
+        </section>
+
+        <!-- Step 7: Export -->
+        <section class="section" id="exportSection" style="display:none">
+            <div class="section-header">
+                <h2>7. Export to FL Studio</h2>
+            </div>
+            <div class="export-info">
+                <p>Export all stems, MIDI clips, generated elements, and mix as a complete project package.</p>
+                <button class="btn btn-primary btn-lg" id="btnExport">Export Project</button>
+            </div>
+            <div class="export-files" id="exportFiles" style="display:none"></div>
+        </section>
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+    <script src="/static/app.js"></script>
+</body>
+</html>
